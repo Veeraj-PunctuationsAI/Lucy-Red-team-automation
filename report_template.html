@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucy index test - {{ run.title_environment }} - {{ run.generated }}</title>
+
+<!--
+  Everything this page needs is inside it: no stylesheets, no scripts, no
+  images, no network. It opens by double clicking, on any machine, offline.
+-->
+
+<style>
+  :root {
+    --ink: #17181c;
+    --ink-soft: #55596a;
+    --ink-faint: #878ca0;
+    --line: #e3e5ea;
+    --line-soft: #eef0f3;
+    --page: #ffffff;
+    --panel: #f8f9fb;
+    --accent: #2d5be3;
+    --good: #1a7f4b;
+    --good-bg: #e6f4ec;
+    --warn: #97600b;
+    --warn-bg: #fdf3df;
+    --bad: #b0322c;
+    --bad-bg: #fbeceb;
+    --info: #21528f;
+    --info-bg: #e8f0fa;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 40px 32px 64px;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: 1080px; margin: 0 auto; }
+
+  h1 { font-size: 26px; font-weight: 650; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; font-weight: 620; margin: 0; letter-spacing: -0.01em; }
+  h3 { font-size: 13px; font-weight: 620; margin: 0 0 10px; text-transform: uppercase;
+       letter-spacing: 0.06em; color: var(--ink-soft); }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+          color: var(--ink-soft); font-size: 13px; }
+
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px;
+          background: var(--ink); color: #fff; font-size: 12px; font-weight: 600;
+          letter-spacing: 0.02em; }
+
+  .caption { color: var(--ink-faint); font-size: 12px; margin: 8px 0 0; }
+
+  /* ---------- run summary ---------- */
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+           background: var(--line); border: 1px solid var(--line);
+           border-radius: 8px; overflow: hidden; margin: 26px 0 34px; }
+
+  .stat { background: var(--page); padding: 16px 18px; }
+  .stat .value { font-size: 26px; font-weight: 620; letter-spacing: -0.02em; }
+  .stat .label { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .stat .value.good { color: var(--good); }
+  .stat .value.bad { color: var(--bad); }
+
+  /* ---------- findings ---------- */
+
+  .callout { border: 1px solid var(--line); border-left-width: 3px;
+             border-radius: 6px; padding: 12px 16px; margin-bottom: 10px;
+             background: var(--panel); }
+  .callout .title { font-weight: 620; margin-bottom: 3px; }
+  .callout p { margin: 0; color: var(--ink-soft); }
+  .callout.warning { border-left-color: var(--warn); background: var(--warn-bg); }
+  .callout.danger  { border-left-color: var(--bad);  background: var(--bad-bg); }
+  .callout.info    { border-left-color: var(--info); background: var(--info-bg); }
+
+  /* ---------- customer ---------- */
+
+  .customer { border-top: 1px solid var(--line); padding-top: 30px; margin-top: 38px; }
+  .customer-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .cid { color: var(--ink-faint); font-size: 14px; font-weight: 500; }
+  .tag { border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px;
+         font-size: 11px; font-weight: 600; color: var(--ink-soft);
+         background: var(--panel); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+             align-items: start; margin: 20px 0 30px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  caption { text-align: left; font-size: 13px; font-weight: 620;
+            padding-bottom: 8px; color: var(--ink); }
+  th { text-align: left; font-weight: 600; font-size: 12px; color: var(--ink-soft);
+       border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .metrics { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .metrics td:first-child { color: var(--ink-soft); }
+  tr.flag td { background: var(--warn-bg); }
+  tr.flag td:first-child { color: var(--warn); font-weight: 600; }
+
+  /* ---------- response time chart ---------- */
+
+  .chart { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .bar-row { display: grid; grid-template-columns: 52px 1fr 92px;
+             align-items: center; gap: 12px; margin-bottom: 8px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-label { font-size: 12px; color: var(--ink-soft);
+               font-variant-numeric: tabular-nums; }
+  .bar-track { position: relative; height: 14px; }
+  .bar { height: 100%; background: var(--accent); border-radius: 3px; min-width: 2px; }
+  .bar.slow { background: var(--bad); }
+  .median { position: absolute; top: -5px; bottom: -5px; width: 0;
+            border-left: 1px dashed var(--ink-soft); }
+  .bar-value { font-size: 12px; text-align: right;
+               font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+
+  /* ---------- per question detail ---------- */
+
+  details { margin-top: 26px; border: 1px solid var(--line); border-radius: 8px; }
+  summary { cursor: pointer; padding: 11px 16px; font-weight: 600; font-size: 13px;
+            list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary .hint { font-weight: 400; color: var(--ink-faint); }
+  summary:hover { background: var(--panel); }
+  details[open] summary { border-bottom: 1px solid var(--line); }
+  .detail-body { padding: 4px 16px 14px; }
+  .question { max-width: 460px; }
+
+  .band { display: inline-block; padding: 1px 8px; border-radius: 999px;
+          font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .band.full   { background: var(--good-bg); color: var(--good); }
+  .band.most   { background: var(--info-bg); color: var(--info); }
+  .band.part   { background: var(--warn-bg); color: var(--warn); }
+  .band.slight { background: var(--bad-bg);  color: var(--bad); }
+  .band.none   { background: var(--bad-bg);  color: var(--bad); }
+
+  footer { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line);
+           color: var(--ink-faint); font-size: 12px; }
+
+  @media (max-width: 820px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    body { padding: 0; }
+
+    /* A customer can be taller than a page, so the section itself
+       breaks freely and only the parts that would be unreadable
+       split are held together */
+    .stats, .callout, .two-col, .chart, .bar-row, tr { break-inside: avoid; }
+    h1, h2, h3, caption, summary { break-after: avoid; }
+    .customer { margin-top: 26px; padding-top: 22px; }
+
+    details { break-inside: auto; }
+    details:not([open]) > *:not(summary) { display: block; }
+    summary { cursor: default; }
+    summary .hint { display: none; }
+  }
+</style>
+</head>
+
+<body>
+<div class="page">
+
+  <header>
+    <h1>Lucy index test</h1>
+    <div class="meta">
+      {% for environment in run.environments %}
+      <span class="pill">{{ environment.name }}</span>
+      <span>{{ environment.url }}</span>
+      {% endfor %}
+      <span>Generated {{ run.generated }}</span>
+      <span>Question window {{ run.window }}</span>
+      <span>{{ run.sampled }} sampled per customer, up to {{ run.target }} tested</span>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="value">{{ totals.customers }}</div>
+      <div class="label">Customers tested</div>
+    </div>
+    <div class="stat">
+      <div class="value">{{ totals.questions }}</div>
+      <div class="label">Questions tested</div>
+    </div>
+    <div class="stat">
+      <div class="value {{ 'good' if totals.failed == 0 else 'bad' }}">{{ totals.failed }}</div>
+      <div class="label">Failed requests</div>
+    </div>
+    <div class="stat">
+      <div class="value">{{ totals.answer_units }}</div>
+      <div class="label">Answer units scored</div>
+    </div>
+  </section>
+
+  {% if findings %}
+  <section>
+    <h3>What to look at</h3>
+    {% for finding in findings %}
+    <div class="callout {{ finding.tone }}">
+      <div class="title">{{ finding.title }}</div>
+      <p>{{ finding.body }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% for customer in customers %}
+  <section class="customer">
+
+    <div class="customer-head">
+      <h2>{{ customer.name }}</h2>
+      <span class="cid">{{ customer.id }}</span>
+      <span class="tag">{{ customer.environment }}</span>
+      <span class="meta">
+        {%- if customer.test_id %}Relevancy test {{ customer.test_id }}{% endif %}
+        {%- if customer.scored_at %} &middot; scored {{ customer.scored_at }}{% endif %}
+      </span>
+    </div>
+
+    <div class="two-col">
+
+      <table class="metrics">
+        <caption>Relevance</caption>
+        <tbody>
+          {% for row in customer.relevance_rows %}
+          <tr {% if row.flag %}class="flag"{% endif %}>
+            <td>{{ row.label }}</td>
+            <td class="num">{{ row.value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <table class="metrics">
+        <caption>Response time</caption>
+        <tbody>
+          {% for row in customer.performance_rows %}
+          <tr {% if row.flag %}class="flag"{% endif %}>
+            <td>{{ row.label }}</td>
+            <td class="num">{{ row.value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    </div>
+
+    {% if customer.questions %}
+    <h3>Response time per question</h3>
+    <div class="chart">
+      {% for question in customer.questions %}
+      <div class="bar-row">
+        <div class="bar-label">{{ question.qid }}</div>
+        <div class="bar-track">
+          <div class="bar {% if question.slow %}slow{% endif %}"
+               style="width: {{ question.bar_pct }}%"></div>
+          {% if customer.median_pct %}
+          <div class="median" style="left: {{ customer.median_pct }}%"></div>
+          {% endif %}
+        </div>
+        <div class="bar-value">{{ question.time_label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="caption">
+      One bar per question, in the order tested, measured as the round trip to
+      Lucy in seconds. The dashed line is this customer's median of
+      {{ customer.median_label }}. Source: {{ customer.answers_endpoint }} on
+      {{ customer.environment }}.
+    </p>
+
+    <details>
+      <summary>
+        <span>Every question tested ({{ customer.questions | length }})</span>
+        <span class="hint">relevance and timing side by side</span>
+      </summary>
+      <div class="detail-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Question</th>
+              <th class="num">Best answer</th>
+              <th>Verdict</th>
+              <th class="num">Avg of {{ customer.answers_per_question }} units</th>
+              <th class="num">Rank</th>
+              <th class="num">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for question in customer.questions %}
+            <tr>
+              <td class="question">{{ question.text }}</td>
+              <td class="num">{{ question.best_relevance }}</td>
+              <td><span class="band {{ question.band_class }}">{{ question.band }}</span></td>
+              <td class="num">{{ question.avg_relevance }}</td>
+              <td class="num">{{ question.rank }}</td>
+              <td class="num">{{ question.time_label }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="caption">
+          Best answer is the highest score the Phi model gave any single answer
+          unit for that question. Verdict uses the bands in the scoring prompt:
+          90-100 answers fully, 70-89 mostly answers, 40-69 partially answers,
+          1-39 slightly related, 0 irrelevant. Rank is where that best answer
+          sat in the list Lucy returned.
+        </p>
+      </div>
+    </details>
+    {% endif %}
+
+  </section>
+  {% endfor %}
+
+  <footer>
+    Generated by run_all.py &middot; relevance scored by the Lucy relevancy
+    service, response times measured directly against
+    /api/qna/answers on
+    {% for environment in run.environments %}
+    {{- environment.url }}{% if not loop.last %}, {% endif %}
+    {%- endfor %} &middot; the same figures are in
+    {{ run.csv_name }} for anything that needs the raw numbers.
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucy index test summary - {{ run.title_environment }} - {{ run.generated }}</title>
+
+<!--
+  The one table version: every customer on a row, relevance and
+  query time side by side. Self-contained like the full report,
+  so it can be pasted or attached anywhere.
+-->
+
+<style>
+  body {
+    margin: 0;
+    padding: 32px;
+    color: #1c1c1c;
+    background: #ffffff;
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  h1 { font-size: 20px; font-weight: 650; margin: 0 0 6px; }
+
+  .meta { color: #6b6b6b; font-size: 13px; margin: 0 0 20px; }
+
+  table { border-collapse: collapse; }
+
+  th, td {
+    border: 1px solid #d6d6d6;
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: #f2f2f2;
+    font-weight: 650;
+    font-size: 13px;
+  }
+
+  /* The line breaks in the headings are written into the markup, so
+     the browser is not left to wrap them somewhere unreadable */
+  th, td.name { white-space: nowrap; }
+
+  th .goal {
+    display: block;
+    font-weight: 400;
+    color: #6b6b6b;
+    margin-top: 4px;
+  }
+
+  td { font-variant-numeric: tabular-nums; }
+
+  td.name { font-weight: 550; }
+
+  td.over { color: #b0322c; font-weight: 600; }
+
+  .note { color: #6b6b6b; font-size: 12px; margin-top: 16px; max-width: 720px; }
+</style>
+</head>
+
+<body>
+
+  <h1>Lucy index test summary</h1>
+
+  <p class="meta">
+    {{ run.title_environment }} &middot; {{ run.generated }} &middot;
+    questions sampled from {{ run.window }}
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Instance</th>
+        <th>Questions Asked<br>(qna-pair)</th>
+        <th>Relevance Score<br>Average</th>
+        <th>Relevance Score<br>Max</th>
+        <th>Average of<br>Max Relevance<br>Score Rank</th>
+        <th>Top 3 %<br><span class="goal">service</span></th>
+        <th>NDCG@3<br><span class="goal">service</span></th>
+        <th>NDCG@12<br><span class="goal">service</span></th>
+        <th>
+          Average Query Time (s)
+          <span class="goal">Goal &lt;= {{ run.goal_avg }}</span>
+        </th>
+        <th>
+          Maximum Query Time (s)
+          <span class="goal">Goal &lt;= {{ run.goal_max }}</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="name">{{ row.name }}</td>
+        <td>{{ row.questions }}</td>
+        <td>{{ row.relevance_avg }}</td>
+        <td>{{ row.relevance_max }}</td>
+        <td>{{ row.rank }}</td>
+        <td>{{ row.service_top3 }}</td>
+        <td>{{ row.ndcg3 }}</td>
+        <td>{{ row.ndcg12 }}</td>
+        <td class="{% if row.avg_over %}over{% endif %}">{{ row.avg_time }}</td>
+        <td class="{% if row.max_over %}over{% endif %}">{{ row.max_time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="note">
+    Relevance Score Average is the mean score across every answer unit of
+    every question tested. Relevance Score Max takes the best answer for
+    each question and averages those. Average of Max Relevance Score Rank
+    is where that best answer sat in the list Lucy returned. Top 3 %, NDCG@3
+    and NDCG@12 are the relevancy service's own ranking-quality scores over
+    every sampled question, taken as the service reports them (NDCG rewards
+    putting the most relevant answers near the top, at cut-offs of 3 and 12).
+    Query times are the round trip to Lucy, over the questions that answered.
+    A time above its goal is shown in red. Per customer detail is in
+    {{ run.full_report }}.
+  </p>
+
+</body>
+</html>

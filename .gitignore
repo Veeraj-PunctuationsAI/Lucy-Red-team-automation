@@ -1,0 +1,21 @@
+# Local auth / secrets - never commit
+.lucy_auth_cache.json
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Generated test outputs and customer data (may contain customer PII)
+results/
+questions/
+customer_*_raw_results.csv
+*.xlsx
+
+# Logs / editor cruft
+*.log
+.DS_Store
